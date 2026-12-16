@@ -3,8 +3,6 @@ export function notFound(req, res) {
 }
 
 export function errorHandler(err, req, res, next) {
-  if (res.headersSent) return next(err);
-
   if (err.status === 400) {
     return res.status(400).json({ error: 'Send a valid JSON object.' });
   }
