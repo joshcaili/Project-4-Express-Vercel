@@ -11,8 +11,13 @@ export function validateManga(req, res, next) {
   const author = body.author;
   const status = body.status;
   const mal_id = body.mal_id;
+  const patch = req.method === 'PATCH';
 
-  if (typeof title !== 'string' || !title.trim()) {
+  if (patch && title === undefined && author === undefined && status === undefined) {
+    return res.status(400).json({ error: 'Send at least one manga field.' });
+  }
+
+  if ((!patch || title !== undefined) && (typeof title !== 'string' || !title.trim())) {
     return res.status(400).json({ error: 'A valid title is required.' });
   }
 
@@ -20,7 +25,7 @@ export function validateManga(req, res, next) {
     return res.status(400).json({ error: 'Author must be a string.' });
   }
 
-  if (!statuses.includes(status)) {
+  if ((!patch || status !== undefined) && !statuses.includes(status)) {
     return res.status(400).json({ error: 'Invalid manga status.' });
   }
 
