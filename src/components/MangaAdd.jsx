@@ -2,13 +2,13 @@ import { useState } from 'react';
 import MangaStatus from './MangaStatus';
 import '../css/MangaAdd.css';
 
-function MangaAdd({ onAdd }) {
+function MangaAdd({ onAdd, disabled }) {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [status, setStatus] = useState('Reading');
   const [showTitleError, setShowTitleError] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const cleanTitle = title.trim();
     if (!cleanTitle) {
@@ -17,7 +17,8 @@ function MangaAdd({ onAdd }) {
       return;
     }
 
-    onAdd(cleanTitle, author.trim(), status);
+    const added = await onAdd(cleanTitle, author.trim(), status);
+    if (!added) return;
     setTitle('');
     setAuthor('');
     setStatus('Reading');
@@ -29,6 +30,7 @@ function MangaAdd({ onAdd }) {
       <form onSubmit={handleSubmit}>
         <label htmlFor="manga-title">Title</label>
         <input
+          disabled={disabled}
           id="manga-title"
           required
           aria-invalid={showTitleError || undefined}
@@ -42,13 +44,14 @@ function MangaAdd({ onAdd }) {
         {showTitleError && <p id="manga-title-error" className="title-error">Enter a manga title.</p>}
         <label htmlFor="manga-author">Author (optional)</label>
         <input
+          disabled={disabled}
           id="manga-author"
           value={author}
           onChange={(event) => setAuthor(event.target.value)}
         />
         <label htmlFor="manga-status">Reading status</label>
-        <MangaStatus id="manga-status" value={status} onChange={setStatus} />
-        <button type="submit">Add manga</button>
+        <MangaStatus disabled={disabled} id="manga-status" value={status} onChange={setStatus} />
+        <button type="submit" disabled={disabled}>Add manga</button>
       </form>
     </div>
   );

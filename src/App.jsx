@@ -1,3 +1,5 @@
+import useCatalog from './hooks/useCatalog';
+import { getCover, matchCatalog } from './catalog';
 import Catalog from './components/Catalog';
 import { useEffect, useState } from 'react';
 import MangaAdd from './components/MangaAdd';
@@ -7,35 +9,20 @@ import MangaStatus from './components/MangaStatus';
 import './css/App.css';
 
 const storageKey = 'mangalist.entries';
-const startingManga = [
-  {
-    id: 'naruto-placeholder',
-    title: 'Naruto',
-    author: 'Masashi Kishimoto',
-    image: '/img/naruto.jpg',
-    status: 'Reading',
-  },
-];
 
-function loadManga() {
+function loadSavedManga() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (Array.isArray(saved) && saved.every((item) =>
-      typeof item.id === 'string' &&
-      typeof item.title === 'string' &&
-      typeof item.author === 'string' &&
-      typeof item.status === 'string'
-    )) {
-      return saved;
-    }
+    if (Array.isArray(saved)) return saved;
   } catch {
-    // Use the starter list if saved data is unreadable or storage is unavailable.
+    // Start with an empty list if saved browser data cannot be read.
   }
-  return startingManga;
+  return [];
 }
 
 function App() {
-  const [manga, setManga] = useState(loadManga);
+  const catalog = useCatalog();
+  const [manga, setManga] = useState(loadSavedManga);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
@@ -43,16 +30,23 @@ function App() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(manga));
     } catch {
-      // The list can still be edited while this page is open.
+      // The list remains usable for this page session if saving is unavailable.
     }
   }, [manga]);
 
   const searchText = query.trim().toLowerCase();
   const isFiltered = Boolean(searchText || statusFilter);
-  const visibleManga = manga.filter((item) => {
+  // Older saves have only a mal: ID. Quick Add has only a title.
+  const displayManga = manga.map(book => {
+    const match = matchCatalog(book, catalog.data);
+    if (!match) return book;
+    return { ...book, mal_id: match.mal_id, image: getCover(match) || book.image };
+  });
+
+  const visibleManga = displayManga.filter((item) => {
     const matchesSearch =
       item.title.toLowerCase().includes(searchText) ||
-      item.author.toLowerCase().includes(searchText);
+      (item.author || '').toLowerCase().includes(searchText);
     const matchesStatus = !statusFilter || item.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -62,11 +56,10 @@ function App() {
   const addManga = (title, author, status) => {
     const newManga = { id: crypto.randomUUID(), title, author, status };
     setManga((current) => [...current, newManga]);
+    return true;
   };
 
   const saveBook = (item) => {
-    const id = 'mal:' + item.mal_id;
-
     const authorNames = [];
     if (item.authors) {
       for (const author of item.authors) {
@@ -74,16 +67,18 @@ function App() {
       }
     }
     const author = authorNames.join(' · ');
-    const newBook = { id, title: item.title, author, status: 'Plan to read' };
-
+    const id = 'mal:' + item.mal_id;
     setManga((current) => {
-      for (const savedBook of current) {
-        if (savedBook.id === id) {
-          return current;
-        }
-      }
-
-      return [...current, newBook];
+      if (current.some(book => book.id === id || book.mal_id === item.mal_id)) return current;
+      const book = {
+        id,
+        mal_id: item.mal_id,
+        title: item.title,
+        author,
+        status: 'Plan to read',
+        image: getCover(item)
+      };
+      return [...current, book];
     });
   };
 
@@ -107,7 +102,7 @@ function App() {
         <p className="logo">Mangalist</p>
       </header>
 
-      <Catalog saved={manga} onSave={saveBook} />
+      <Catalog catalog={catalog} saved={displayManga} onSave={saveBook} />
       <main className="page-content">
         <aside className="profile">
           <div className="avatar" aria-hidden="true">MR</div>

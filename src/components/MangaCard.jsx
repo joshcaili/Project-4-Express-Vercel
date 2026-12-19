@@ -2,14 +2,13 @@ import MangaDelete from './MangaDelete';
 import MangaStatus from './MangaStatus';
 import '../css/MangaCard.css';
 
-function MangaCard({ manga, onStatusChange, onDelete }) {
+function MangaCard({ manga, onStatusChange, onDelete, disabled }) {
   return (
     <li className="manga-card">
       <div className="cover">
-        {manga.image ? (
-          <img src={manga.image} alt="" />
-        ) : (
-          <p aria-hidden="true">{manga.title}</p>
+        <p aria-hidden="true">{manga.title}</p>
+        {manga.image && (
+          <img key={manga.image} src={manga.image} alt="" onError={event => { event.target.hidden = true; }} />
         )}
       </div>
       <div className="manga-info">
@@ -18,10 +17,11 @@ function MangaCard({ manga, onStatusChange, onDelete }) {
         <MangaStatus
           label={`Reading status for ${manga.title}`}
           value={manga.status}
+          disabled={disabled}
           onChange={(status) => onStatusChange(manga.id, status)}
         />
       </div>
-      <MangaDelete id={manga.id} title={manga.title} onDelete={onDelete} />
+      <MangaDelete disabled={disabled} id={manga.id} title={manga.title} onDelete={onDelete} />
     </li>
   );
 }
