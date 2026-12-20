@@ -1,5 +1,4 @@
 import express from 'express';
-import { config } from './config/env.js';
 import { supabase } from './data/supabase.js';
 import { checkId, statuses, validateManga } from './middleware/validation.js';
 import { logger } from './middleware/logger.js';
@@ -144,7 +143,4 @@ app.delete('/api/manga/:id', checkId, async (req, res) => {
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(config.port, (error) => {
-  if (error) throw error;
-  console.log('Server started on port ' + config.port);
-});
+export default app;
