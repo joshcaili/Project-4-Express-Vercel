@@ -1,0 +1,75 @@
+# Start the API with npm run api. In VS Code REST Client, send each request in order.
+# The POST creates one row. The PATCH and DELETE use only the ID returned by that POST.
+@base = http://localhost:3000
+@id = {{createManga.response.body.$.id}}
+
+### 200 - Check that Express is running
+GET {{base}}/
+
+### 200 - List all entries. An empty table returns []
+GET {{base}}/api/manga
+
+### 201 - Create a temporary entry and save the response
+# @name createManga
+POST {{base}}/api/manga
+Content-Type: application/json
+
+{
+  "title": "Akira",
+  "author": "Katsuhiro Otomo",
+  "status": "Plan to read"
+}
+
+### 200 - The filtered list includes the new entry
+GET {{base}}/api/manga?status=Plan%20to%20read
+
+### 200 - Find the entry by its UUID
+GET {{base}}/api/manga/{{id}}
+
+### 200 - Change the status and keep the title and author
+PATCH {{base}}/api/manga/{{id}}
+Content-Type: application/json
+
+{"status":"Completed"}
+
+### 200 - Read back the saved status
+GET {{base}}/api/manga/{{id}}
+
+### 200 - The completed list includes the updated entry
+GET {{base}}/api/manga?status=Completed
+
+### 400 - Reject an empty update
+PATCH {{base}}/api/manga/{{id}}
+Content-Type: application/json
+
+{}
+
+### 204 - Delete the temporary entry. The response body is empty
+DELETE {{base}}/api/manga/{{id}}
+
+### 404 - The deleted entry is gone
+GET {{base}}/api/manga/{{id}}
+
+### 400 - Reject an unknown status
+GET {{base}}/api/manga?status=Finished
+
+### 400 - Reject an invalid UUID
+GET {{base}}/api/manga/123
+
+### 400 - Reject a blank title
+POST {{base}}/api/manga
+Content-Type: application/json
+
+{"title":"   ","status":"Reading"}
+
+### 400 - Reject a nonpositive catalog ID
+POST {{base}}/api/manga
+Content-Type: application/json
+
+{"title":"Akira","status":"Reading","mal_id":0}
+
+### 400 - Reject malformed JSON
+POST {{base}}/api/manga
+Content-Type: application/json
+
+{"title":
