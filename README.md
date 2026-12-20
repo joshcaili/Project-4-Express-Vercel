@@ -131,4 +131,4 @@ Run `npm run dev` to open the React app, usually at [http://localhost:5173/](htt
 GET https://project-4-express-vercel.vercel.app/api/manga?status=Reading
 ```
 
-The current deployment serves the React app at the root and returns 404 for `/api/manga`. The API is available locally using the steps above.
+The example above should return HTTP 200 and a JSON array of manga with the status `Reading`. An empty array means no entries match.
