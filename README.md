@@ -132,3 +132,5 @@ GET https://project-4-express-vercel.vercel.app/api/manga?status=Reading
 ```
 
 The example above should return HTTP 200 and a JSON array of manga with the status `Reading`. An empty array means no entries match.
+
+The first request after inactivity may take longer while a free-tier service wakes up. If it times out, wait briefly and retry.
